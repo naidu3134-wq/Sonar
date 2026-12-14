@@ -1,61 +1,25 @@
 pipeline {
     agent any
 
-    environment {
-        DOCKER_IMAGE = 'sanjanavn7/jenkins-java-app'
-        DOCKER_CREDENTIALS = 'dockerhub-credentials'
-    }
-
     stages {
-
         stage('Checkout') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/naidu3134-wq/sonar.git'
+                git branch: 'main', url: 'https://github.com/naidu3134-wq/Sonar.git'
             }
         }
 
-        stage('Build Application') {
+        stage('Build') {
             steps {
                 bat 'mvn clean package'
             }
         }
 
-        stage('Build Docker Image') {
+        stage('SonarQube Analysis') {
             steps {
-                script {
-                    docker.build("${DOCKER_IMAGE}:${BUILD_NUMBER}")
+                withSonarQubeEnv('SonarQubeServer') {
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=Sonar'
                 }
             }
-        }
-
-        stage('Push Docker Image') {
-            steps {
-                script {
-                    docker.withRegistry(
-                        'https://index.docker.io/v1/',
-                        DOCKER_CREDENTIALS
-                    ) {
-                        docker.image(
-                            "${DOCKER_IMAGE}:${BUILD_NUMBER}"
-                        ).push()
-
-                        docker.image(
-                            "${DOCKER_IMAGE}:${BUILD_NUMBER}"
-                        ).push('latest')
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'Docker image successfully pushed to Docker Hub!'
-        }
-
-        failure {
-            echo 'Pipeline execution failed!'
         }
     }
 }
